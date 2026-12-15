@@ -99,7 +99,7 @@ body{background:radial-gradient(ellipse at 50% 0,#284638 0,#101e17 65%);font-fam
  <div>
   <h1>DeskCaddie</h1>
   <small>Your daily golf fix.</small>
-  <small>V9 · AERIAL COURSE</small>
+  <small>V10 · SIGNATURE COURSES</small>
   <h2 id="courseName"></h2>
   <small id="date"></small>
  </div>
@@ -514,7 +514,7 @@ function drawTerrain(){
   });
  }
 
- ellipse(0,0,5,6,"#a4c17a");
+ ellipse(0,0,7,8,"#314c30");ellipse(0,0,5.8,6.8,"#688c49");ellipse(0,0,5,6,"#a4c17a");
  ellipse(-3,1,.7,.7,"#ead8af");
  ellipse(3,1,.7,.7,"#ead8af");
 
@@ -530,6 +530,11 @@ function drawTerrain(){
  }
 
  ctx.restore();
+ if(!practice){
+ // Decorative coastal detail stays strictly outside the playable shoreline.
+ for(let i=0;i<110;i++){const y=distance()+55-random(i+7100)*(distance()+95),x=shoreline(y)+1.5+random(i+7200)*3;const p=project(x,y),r=(.5+random(i+7300)*1.8)*scale();ctx.save();ctx.translate(p.x,p.y);ctx.rotate(random(i+7400)*6.28);ctx.fillStyle="#173b4655";ctx.beginPath();ctx.ellipse(r*.5,r*.5,r*1.3,r*.7,0,0,7);ctx.fill();ctx.fillStyle=["#8c9385","#a8aa96","#65796f"][i%3];ctx.beginPath();ctx.moveTo(-r,0);ctx.lineTo(-r*.5,-r*.7);ctx.lineTo(r*.6,-r*.8);ctx.lineTo(r,r*.3);ctx.lineTo(0,r*.7);ctx.closePath();ctx.fill();ctx.restore()}
+ for(let j=0;j<3;j++){ctx.beginPath();for(let i=0;i<=100;i++){const y=distance()+70-i*(distance()+100)/100,p=project(shoreline(y)+5+j*4+Math.sin(i*.23+j)*1.3,y);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)}ctx.strokeStyle=["#bce9dc55","#a6e1da33","#a6e1da18"][j];ctx.lineWidth=1.5;ctx.stroke()}
+ }
  const vignette=ctx.createRadialGradient(W*.5,H*.5,H*.25,W*.5,H*.5,W*.65);vignette.addColorStop(0,"#00000000");vignette.addColorStop(1,"#0a211d44");ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
  bg.clearRect(0,0,W,H);
  bg.drawImage(canvas,0,0);
@@ -702,7 +707,7 @@ reads.forEach(p=>slopeArrow(p.x,p.y));
  }
 
  ctx.fillStyle="#14251ee8";
- ctx.fillRect(15,15,200,54);
+ ctx.beginPath();ctx.roundRect(15,15,200,54,9);ctx.fill();
  ctx.fillStyle="#f4efdc";
  ctx.font="bold 14px Arial";
  ctx.fillText(
