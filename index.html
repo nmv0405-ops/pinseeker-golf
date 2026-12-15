@@ -2,6 +2,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<link rel="canonical" href="https://deskcaddie.pages.dev/">
+<meta property="og:title" content="DeskCaddie — Your daily golf fix">
+<meta property="og:description" content="One hole. One shot. Every day. Compete with friends and coworkers in the free daily golf challenge.">
+<meta property="og:url" content="https://deskcaddie.pages.dev/">
+<meta name="theme-color" content="#142c20">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DeskCaddie — Your daily golf fix</title>
@@ -723,7 +728,7 @@ function rebuild(){
  draw();
 }
 
-const API=location.hostname.endsWith(".pages.dev")?"/api":"https://pinseeker-api.nmv0405.workers.dev";
+const API="/api";
 let playerId=localStorage.getItem("pinseeker-player-id"),username=localStorage.getItem("pinseeker-username")||"",boardData=null,boardBusy=false;
 if(!playerId){playerId=crypto.randomUUID();localStorage.setItem("pinseeker-player-id",playerId)}
 function chooseName(){
