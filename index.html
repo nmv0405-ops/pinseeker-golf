@@ -91,6 +91,7 @@ input{accent-color:#dfc17d}
  #golfer{max-height:125px;object-fit:contain}
 }
 </style>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml">
 </head>
 <body>
 <main>
@@ -1265,5 +1266,7 @@ const nextReset=Date.parse(today+"T00:00:00Z")+86400000;
 function checkReset(){if(Date.now()>=nextReset&&!busy&&!phase)location.reload()}
 setInterval(checkReset,1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkReset()});
 </script>
-</body>
+<aside style="max-width:1360px;margin:12px auto;padding:16px;color:#f5f1e6"><button id="desktopInstall" type="button">Add DeskCaddie to your desktop</button><p id="installHelp" hidden>In Chrome or Edge, open the browser menu and look for Install app or Add to desktop. In Safari on Mac, choose File → Add to Dock. You can also bookmark this page.</p></aside><script>
+let installPrompt=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e});document.getElementById("desktopInstall").addEventListener("click",async()=>{if(installPrompt){try{await installPrompt.prompt();await installPrompt.userChoice}finally{installPrompt=null}}else{document.getElementById("installHelp").hidden=false}});if(matchMedia("(display-mode: standalone)").matches)document.getElementById("desktopInstall").hidden=true;
+</script></body>
 </html>
