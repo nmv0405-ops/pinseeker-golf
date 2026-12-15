@@ -81,7 +81,7 @@ input{accent-color:#dfc17d}
 <header>
  <div>
   <h1>PINSEEKER</h1>
-  <small>V3 · GREEN READING CHALLENGE</small>
+  <small>V4 · DAILY COMPETITION</small>
   <h2 id="courseName"></h2>
   <small id="date"></small>
  </div>
@@ -142,7 +142,7 @@ input{accent-color:#dfc17d}
 
  <div class="stats">
   <strong id="carryInfo"></strong>
-  <small>Gold crosshair = aim · Judge carry yourself</small>
+  <small>Gold = aim · Amber band = approximate rollout range</small>
  </div>
 
  <canvas id="golfer" width="420" height="180" style="width:min(100%,420px);margin:12px auto;background:#294538"></canvas>
@@ -170,6 +170,7 @@ input{accent-color:#dfc17d}
  <h2 id="result">Your shot awaits.</h2>
  <p id="analysis"></p>
  <div id="score"></div>
+ <div id="dailyBoard" hidden style="margin:16px 0;padding:16px;border:1px solid #647c68;border-radius:10px"><h2>Daily leaderboard · Top 5</h2><p id="boardCount"></p><div id="boardRows"></div><small>Local result only. Global leaderboard and worldwide player count are unavailable until shared scoring is connected.</small></div>
  <div class="toolbar">
   <button id="replay" disabled>Watch replay</button>
   <button id="learn" disabled>Reveal green slopes</button>
@@ -626,6 +627,13 @@ reads.forEach(p=>slopeArrow(p.x,p.y));
  const carry=project(plan.x,plan.y);
 
  if(!busy){
+  // Broad depth band only: no exact landing or predicted stopping point.
+  const nominal=plan.carry,angle=Math.atan2(target.x,target.y),spin=Number($("spin").value);
+  const low=nominal-5+2*spin,high=nominal+9+10*spin;
+  ctx.save();ctx.beginPath();
+  for(let i=0;i<=24;i++){let a=angle-.045+i*.09/24,p=project(Math.sin(a)*high,Math.cos(a)*high);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)}
+  for(let i=24;i>=0;i--){let a=angle-.045+i*.09/24,p=project(Math.sin(a)*low,Math.cos(a)*low);ctx.lineTo(p.x,p.y)}
+  ctx.closePath();ctx.fillStyle="#eac47738";ctx.fill();ctx.strokeStyle="#eac47799";ctx.setLineDash([4,5]);ctx.stroke();ctx.restore();
   ctx.setLineDash([6,6]);
   line(project(0,0),aim,"#ffe6a077");
   ctx.setLineDash([]);
@@ -694,6 +702,7 @@ function rebuild(){
  draw();
 }
 
+function showBoard(){if(!record)return;$("dailyBoard").hidden=false;$("boardCount").textContent="Official attempts on this device: 1 · Worldwide count unavailable";$("boardRows").textContent="Your official result: "+record.distance.toFixed(1)+" ft · "+record.points+" pts";}
 function update(){
  $("courseName").textContent=
   practice?"Practice Range":course.name;
@@ -1105,6 +1114,7 @@ function animateShot(shot,replay){
 }
 
 function showResult(shot,replay){
+ if(shot.kind==="Official"&&!replay)showBoard();
  $("result").textContent=shot.ace?
   "HOLE IN ONE!":
   shot.lie==="Hazard"?
@@ -1155,6 +1165,7 @@ $("again").onclick=()=>{
  trail=[];
  reveal=false;
 
+ $("dailyBoard").hidden=true;
  $("result").textContent="Unranked attempt";
  $("analysis").textContent="Your official score is locked.";
  $("hint").textContent="Select your next landing target.";
@@ -1164,6 +1175,7 @@ $("again").onclick=()=>{
 };
 
 if(record){
+ showBoard();
  lastShot=record;
  $("result").textContent=
   "Daily completed: "+record.distance.toFixed(1)+" ft";
