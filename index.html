@@ -1,0 +1,1169 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PinSeeker Golf</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101e17;color:#f5f1e6;
+ font-family:Arial,sans-serif
+}
+main{max-width:1400px;margin:auto;padding:20px}
+header{
+ display:flex;justify-content:space-between;
+ align-items:center;flex-wrap:wrap;gap:15px
+}
+h1{color:#dfc17d;letter-spacing:6px;margin:0}
+h2{font-family:Georgia,serif;margin:10px 0}
+small{color:#afc2b2}
+button,select{
+ background:#294538;color:white;
+ border:1px solid #647c68;border-radius:7px;
+ padding:11px;font-size:14px;cursor:pointer
+}
+button:hover{background:#3d6049}
+button:disabled{opacity:.4;cursor:default}
+button.gold{
+ background:#dfc17d;color:#17291e;font-weight:bold
+}
+.toolbar{
+ display:flex;gap:8px;align-items:center;
+ flex-wrap:wrap;padding:12px 0
+}
+canvas{
+ width:100%;display:block;background:#567b45;
+ border-radius:12px;cursor:crosshair;
+ touch-action:none
+}
+.panel{
+ background:#1b3025;border:1px solid #395442;
+ border-radius:12px;padding:16px;margin-top:12px
+}
+.controls{
+ display:flex;gap:15px;flex-wrap:wrap;
+ align-items:center
+}
+label{font-size:13px;color:#c5d4c6}
+input{accent-color:#dfc17d}
+.meter{
+ height:24px;background:#0c1912;
+ border-radius:6px;position:relative;
+ overflow:hidden;margin:12px 0
+}
+#fill{
+ height:100%;width:0%;
+ background:linear-gradient(90deg,#669b64,#e4c579)
+}
+.mark{
+ position:absolute;left:90.9%;top:0;
+ bottom:0;border-left:4px solid white
+}
+#swing{min-width:210px;touch-action:none}
+#result{font-size:28px;color:#dfc17d}
+#hint{color:#c8d9c8;line-height:1.5}
+.stats{
+ display:flex;justify-content:space-between;
+ gap:12px;flex-wrap:wrap;margin-top:10px
+}
+#score{font-size:20px;color:#dfc17d}
+@media(max-width:600px){
+ main{padding:10px}
+ h1{font-size:24px}
+ button{padding:9px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div>
+  <h1>PINSEEKER</h1>
+  <small>THE DAILY GOLF CHALLENGE</small>
+  <h2 id="courseName"></h2>
+  <small id="date"></small>
+ </div>
+ <div>
+  <h2 id="yardage"></h2>
+  <div id="weather"></div>
+  <small id="conditions"></small>
+ </div>
+</header>
+
+<div class="toolbar">
+ <button id="overview">Hole overview</button>
+ <button id="zoom">Green zoom</button>
+ <button id="slope">Slope reads: 5</button>
+ <button id="water">Water test: 1</button>
+ <button id="grid">Contour grid: 1</button>
+</div>
+
+<canvas id="course" width="1100" height="560"></canvas>
+
+<div class="stats">
+ <span id="hint">Click anywhere on the course to aim.</span>
+ <strong id="targetInfo"></strong>
+</div>
+
+<div class="panel">
+ <div class="controls">
+  <label>Club
+   <select id="club"></select>
+  </label>
+  <label>Shot shape
+   <select id="shape">
+    <option value="0">Straight</option>
+    <option value="-1">Draw</option>
+    <option value="1">Fade</option>
+   </select>
+  </label>
+  <label>Trajectory
+   <select id="loft">
+    <option value="1">Stock</option>
+    <option value=".8">Low</option>
+    <option value="1.2">High</option>
+   </select>
+  </label>
+  <label>Spin
+   <select id="spin">
+    <option value="1">Stock</option>
+    <option value=".5">Check</option>
+    <option value="1.5">Release</option>
+   </select>
+  </label>
+  <label>Effort
+   <input id="effort" type="range"
+    min="60" max="100" value="100">
+   <span id="effortValue">100%</span>
+  </label>
+ </div>
+
+ <div class="stats">
+  <strong id="carryInfo"></strong>
+  <small>Gold crosshair = aim · White ring = carry</small>
+ </div>
+
+ <div class="meter">
+  <div id="fill"></div>
+  <div class="mark"></div>
+ </div>
+
+ <div class="stats">
+  <span id="swingHint">
+   Hold swing and release at 100%.
+  </span>
+  <strong id="power">0%</strong>
+ </div>
+
+ <div class="toolbar">
+  <button id="practice">Practice range (3)</button>
+  <button id="official">Commit official shot</button>
+  <button id="swing" class="gold">HOLD TO SWING</button>
+ </div>
+</div>
+
+<div class="panel">
+ <small id="status">DAILY CHALLENGE</small>
+ <h2 id="result">Your shot awaits.</h2>
+ <p id="analysis"></p>
+ <div id="score"></div>
+ <div class="toolbar">
+  <button id="replay" disabled>Watch replay</button>
+  <button id="learn" disabled>Reveal green slopes</button>
+  <button id="again" disabled>Play again — unranked</button>
+ </div>
+</div>
+
+<div class="panel">
+ <details>
+  <summary>How to play</summary>
+  <p>Zoom into the green and click your intended
+  landing location. Choose a club, trajectory,
+  spin and effort to align the white carry ring
+  with your intended target.</p>
+  <p>Use your five slope reads, water test and
+  temporary contour grid to understand how
+  the ball might roll.</p>
+  <p>Hold the swing button and release at the
+  white line. Then click again when the
+  accuracy meter reaches the white line.</p>
+  <p>You have three practice shots and one
+  official daily attempt. Unranked attempts
+  unlock after your official shot.</p>
+ </details>
+</div>
+</main>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+const canvas = $("course");
+const ctx = canvas.getContext("2d");
+const W = canvas.width;
+const H = canvas.height;
+
+const today = new Date().toISOString().slice(0,10);
+const seed = Number(today.replace(/-/g,""));
+
+const courses = [
+ {name:"The Sentinel",distance:168,grass:"#648348",water:"#345f75",stimp:11.5},
+ {name:"Copper Dunes",distance:154,grass:"#968b53",water:"#b29c76",stimp:10.5},
+ {name:"Emerald Cove",distance:179,grass:"#4d8048",water:"#31878c",stimp:11},
+ {name:"Silver Ridge",distance:192,grass:"#577447",water:"#748e9b",stimp:12},
+ {name:"Cypress Point",distance:161,grass:"#527548",water:"#456c80",stimp:11},
+ {name:"Autumn Hollow",distance:145,grass:"#827e42",water:"#617b87",stimp:10}
+];
+
+const course = courses[seed % courses.length];
+const wind = (seed % 2 ? 1 : -1) * (7 + seed % 12);
+
+const clubs = [
+ ["Driver",260],["3 Wood",235],["5 Wood",220],
+ ["3 Hybrid",205],["4 Hybrid",195],
+ ["4 Iron",185],["5 Iron",175],
+ ["6 Iron",165],["7 Iron",155],
+ ["8 Iron",145],["9 Iron",135],
+ ["Pitching Wedge",120],["50° Wedge",110],
+ ["56° Wedge",95],["60° Wedge",80]
+];
+
+let zoom = false;
+let practice = false;
+let practiceLeft = 3;
+let officialArmed = false;
+let played = false;
+let busy = false;
+let phase = 0;
+let power = 0;
+let accuracy = 0;
+let start = 0;
+let reads = [];
+let waterLeft = 1;
+let gridLeft = 1;
+let gridOn = false;
+let reveal = false;
+let tool = "aim";
+let trail = [];
+let waterTrail = [];
+let ball = null;
+let lastShot = null;
+let record = null;
+let meterFrame = null;
+
+const storageKey = "pinseeker-" + today;
+
+try {
+ record = JSON.parse(localStorage.getItem(storageKey));
+ played = !!record;
+} catch(e) {}
+
+function distance(){
+ return practice ? 130 : course.distance;
+}
+
+function pin(){
+ return {
+  x:practice ? 0 : -4 + seed % 5,
+  y:distance() + (practice ? 0 : 3)
+ };
+}
+
+let target = {...pin()};
+
+function clamp(n,a,b){
+ return Math.max(a,Math.min(b,n));
+}
+
+function random(n){
+ const x = Math.sin(n*127.1+seed*.001)*43758.5453;
+ return x-Math.floor(x);
+}
+
+function scale(){
+ return zoom ? 10.5 : 2.35;
+}
+
+function project(x,y){
+ return {
+  x:W/2+x*scale(),
+  y:zoom ? H/2-(y-distance())*scale() : H-30-y*scale()
+ };
+}
+
+function unproject(x,y){
+ return {
+  x:(x-W/2)/scale(),
+  y:zoom ? distance()+(H/2-y)/scale() : (H-30-y)/scale()
+ };
+}
+
+function elevation(x,y){
+ if(practice)return 0;
+ const v=y-distance();
+ return .025*x
+  + .38*Math.exp(-Math.pow((x-5)/4,2))
+  + .42*Math.tanh((v-4)/4)
+  + .15*Math.sin(v/5+x/7)
+  + .18*Math.tanh((v+15)/3);
+}
+
+function gradient(x,y){
+ const e=.1;
+ return {
+  x:(elevation(x+e,y)-elevation(x-e,y))/(2*e),
+  y:(elevation(x,y+e)-elevation(x,y-e))/(2*e)
+ };
+}
+
+function greenEdge(x,y){
+ const v=y-distance();
+ const a=Math.atan2(v/22,x/18);
+ return Math.hypot(x/18,v/22)/
+  (1+.07*Math.sin(a*3)+.04*Math.cos(a*5));
+}
+
+const bunkers=[
+ [-22,-5,6,9],
+ [19,13,6,7],
+ [10,-24,8,4]
+];
+
+function surface(x,y){
+ if(greenEdge(x,y)<1)return "Green";
+ if(greenEdge(x,y)<1.13)return "Fringe";
+ if(!practice){
+  for(const b of bunkers){
+   if(Math.hypot(
+    (x-b[0])/b[2],
+    (y-distance()-b[1])/b[3]
+   )<1)return "Bunker";
+  }
+  if(x>32+5*Math.sin(y/16)
+   ||y>distance()+42
+   ||Math.abs(x)>65)return "Hazard";
+ }
+ return "Rough";
+}
+
+function ellipse(x,y,rx,ry,color){
+ const p=project(x,y);
+ ctx.beginPath();
+ ctx.ellipse(p.x,p.y,rx*scale(),ry*scale(),
+  0,0,Math.PI*2);
+ ctx.fillStyle=color;
+ ctx.fill();
+}
+
+function line(a,b,color,width=1){
+ ctx.beginPath();
+ ctx.moveTo(a.x,a.y);
+ ctx.lineTo(b.x,b.y);
+ ctx.strokeStyle=color;
+ ctx.lineWidth=width;
+ ctx.stroke();
+}
+
+function greenShape(mult=1){
+ ctx.beginPath();
+ for(let i=0;i<=120;i++){
+  const a=i/120*Math.PI*2;
+  const r=1+.07*Math.sin(a*3)+.04*Math.cos(a*5);
+  const p=project(
+   Math.cos(a)*18*r*mult,
+   distance()+Math.sin(a)*22*r*mult
+  );
+  if(i===0)ctx.moveTo(p.x,p.y);
+  else ctx.lineTo(p.x,p.y);
+ }
+ ctx.closePath();
+}
+
+const background=document.createElement("canvas");
+background.width=W;
+background.height=H;
+const bg=background.getContext("2d");
+
+function drawTerrain(){
+ const ocean=ctx.createLinearGradient(0,0,W,H);
+ ocean.addColorStop(0,course.water);
+ ocean.addColorStop(1,"#234654");
+ ctx.fillStyle=ocean;
+ ctx.fillRect(0,0,W,H);
+
+ for(let i=0;i<100;i++){
+  const x=random(i+90)*W;
+  const y=random(i+800)*H;
+  line({x,y},{x:x+20+random(i)*55,y:y-2},
+   "#d6ece326");
+ }
+
+ ctx.beginPath();
+ ctx.moveTo(0,-1000);
+ for(let i=0;i<=100;i++){
+  const y=distance()+80-i*4;
+  const p=project(32+5*Math.sin(y/16),y);
+  ctx.lineTo(p.x,p.y);
+ }
+ ctx.lineTo(0,H+1000);
+ ctx.closePath();
+ ctx.fillStyle="#aaa17c";
+ ctx.fill();
+ ctx.save();
+ ctx.clip();
+
+ ctx.fillStyle=course.grass;
+ ctx.fillRect(0,0,W,H);
+
+ for(let i=0;i<7000;i++){
+  ctx.fillStyle=i%2?"#d5cf9629":"#1e39232a";
+  ctx.fillRect(
+   random(i+1)*W,
+   random(i+10000)*H,
+   1.5,2.5
+  );
+ }
+
+ ellipse(0,distance()-40,25,60,"#537b3d");
+ ellipse(0,distance()-35,18,52,"#86a65b");
+
+ greenShape(1.25);
+ ctx.fillStyle="#4e783d";
+ ctx.fill();
+
+ greenShape(1.12);
+ ctx.fillStyle="#a6bc76";
+ ctx.fill();
+
+ greenShape();
+ ctx.save();
+ ctx.clip();
+
+ const step=4;
+ for(let y=0;y<H;y+=step){
+  for(let x=0;x<W;x+=step){
+   const p=unproject(x,y);
+   if(greenEdge(p.x,p.y)>1.07)continue;
+   const sl=gradient(p.x,p.y);
+   const shade=clamp(
+    1+sl.x*1.7-sl.y*1.4,.74,1.2
+   );
+   const stripe=Math.floor(
+    (p.x+p.y*.4)/3
+   )%2===0?1.04:.96;
+
+   ctx.fillStyle="rgb("+
+    Math.round(139*shade*stripe)+","+
+    Math.round(174*shade*stripe)+","+
+    Math.round(94*shade*stripe)+")";
+
+   ctx.fillRect(x,y,step,step);
+  }
+ }
+ ctx.restore();
+
+ if(!practice){
+  bunkers.forEach(b=>{
+   ellipse(b[0]+.5,distance()+b[1]-.5,
+    b[2]+1,b[3]+1,"#3b502c");
+   ellipse(b[0],distance()+b[1],
+    b[2],b[3],"#e1cda4");
+
+   const p=project(b[0],distance()+b[1]);
+   ctx.save();
+   ctx.beginPath();
+   ctx.ellipse(p.x,p.y,b[2]*scale(),
+    b[3]*scale(),0,0,7);
+   ctx.clip();
+
+   for(let i=-b[3]*scale();i<b[3]*scale();i+=4){
+    line(
+     {x:p.x-b[2]*scale(),y:p.y+i},
+     {x:p.x+b[2]*scale(),y:p.y+i+3},
+     "#a18d6955"
+    );
+   }
+   ctx.restore();
+  });
+ }
+
+ ellipse(0,0,5,6,"#a4c17a");
+ ellipse(-3,1,.7,.7,"#ead8af");
+ ellipse(3,1,.7,.7,"#ead8af");
+
+ for(let i=0;i<55;i++){
+  const x=-30-random(i+400)*25;
+  const y=random(i+900)*230;
+  const r=2+random(i+500)*2;
+
+  ellipse(x+.8,y-.8,r*1.3,r*.7,"#233b2755");
+  ellipse(x,y,r,r,"#345a35");
+  ellipse(x-.5,y+.6,r*.75,r*.75,"#537b43");
+  ellipse(x-.7,y+.9,r*.4,r*.4,"#76994f");
+ }
+
+ ctx.restore();
+ bg.clearRect(0,0,W,H);
+ bg.drawImage(canvas,0,0);
+}
+
+function shotPlan(p=1,error=0){
+ const club=clubs[Number($("club").value)];
+ const effort=Number($("effort").value)/100;
+ const loft=Number($("loft").value);
+ const shape=Number($("shape").value);
+ const angle=Math.atan2(target.x,target.y)+error*.06;
+
+ const carry=club[1]*effort*p*
+  (1-(loft-1)*.1)+(practice?0:2);
+
+ return {
+  x:Math.sin(angle)*carry+
+   (practice?0:wind*.25*loft)+shape*3,
+  y:Math.cos(angle)*carry,
+  carry,loft,shape,club:club[0]
+ };
+}
+
+function slopeArrow(x,y){
+ const p=project(x,y);
+ const s=gradient(x,y);
+ const magnitude=Math.hypot(s.x,s.y);
+
+ if(magnitude<.001){
+  ctx.fillStyle="white";
+  ctx.fillText("Flat",p.x,p.y);
+  return;
+ }
+
+ const dx=-s.x/magnitude*25;
+ const dy=s.y/magnitude*25;
+ const end={x:p.x+dx,y:p.y+dy};
+
+ line(p,end,"#fff2bd",2);
+
+ const a=Math.atan2(dy,dx);
+ line(end,{
+  x:end.x-8*Math.cos(a-.5),
+  y:end.y-8*Math.sin(a-.5)
+ },"#fff2bd",2);
+
+ line(end,{
+  x:end.x-8*Math.cos(a+.5),
+  y:end.y-8*Math.sin(a+.5)
+ },"#fff2bd",2);
+
+ ctx.fillStyle="white";
+ ctx.font="11px Arial";
+ ctx.fillText(
+  (magnitude*100).toFixed(1)+"%",
+  p.x+5,p.y-6
+ );
+}
+
+function draw(){
+ ctx.drawImage(background,0,0);
+
+ if(gridOn||reveal){
+  ctx.save();
+  greenShape();
+  ctx.clip();
+
+  for(let x=-22;x<=22;x+=2){
+   line(project(x,distance()-26),
+    project(x,distance()+26),"#ffffff66");
+  }
+  for(let y=distance()-26;y<=distance()+26;y+=2){
+   line(project(-22,y),project(22,y),"#ffffff66");
+  }
+
+  if(reveal){
+   for(let x=-12;x<=12;x+=6){
+    for(let y=distance()-15;y<=distance()+18;y+=6){
+     slopeArrow(x,y);
+    }
+   }
+  }
+  ctx.restore();
+ }
+
+ reads.forEach(p=>slopeArrow(p.x,p.y));
+
+ for(let i=1;i<waterTrail.length;i++){
+  line(
+   project(waterTrail[i-1].x,waterTrail[i-1].y),
+   project(waterTrail[i].x,waterTrail[i].y),
+   "#91e8ff",3
+  );
+ }
+
+ const flag=pin();
+ const fp=project(flag.x,flag.y);
+
+ ellipse(flag.x,flag.y,.4,.3,"#17291b");
+ line(fp,{x:fp.x,y:fp.y-42},"white",2);
+
+ ctx.beginPath();
+ ctx.moveTo(fp.x,fp.y-42);
+ ctx.lineTo(fp.x+26,fp.y-33);
+ ctx.lineTo(fp.x,fp.y-23);
+ ctx.fillStyle="#edc66b";
+ ctx.fill();
+
+ const aim=project(target.x,target.y);
+ const plan=shotPlan();
+ const carry=project(plan.x,plan.y);
+
+ if(!busy){
+  ctx.setLineDash([6,6]);
+  line(project(0,0),aim,"#ffe6a077");
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle="#ffe09b";
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.arc(aim.x,aim.y,7,0,7);
+  ctx.stroke();
+
+  line({x:aim.x-12,y:aim.y},
+   {x:aim.x+12,y:aim.y},"#ffe09b",2);
+  line({x:aim.x,y:aim.y-12},
+   {x:aim.x,y:aim.y+12},"#ffe09b",2);
+
+  ctx.strokeStyle="white";
+  ctx.beginPath();
+  ctx.ellipse(carry.x,carry.y,
+   Math.max(6,scale()*1.8),
+   Math.max(5,scale()*1.2),0,0,7);
+  ctx.stroke();
+ }
+
+ for(let i=1;i<trail.length;i++){
+  const a=project(trail[i-1].x,trail[i-1].y);
+  const b=project(trail[i].x,trail[i].y);
+  a.y-=trail[i-1].z;
+  b.y-=trail[i].z;
+  line(a,b,"#fff3c6bb",2);
+ }
+
+ if(ball){
+  const p=project(ball.x,ball.y);
+  ctx.fillStyle="#15271d66";
+  ctx.beginPath();
+  ctx.ellipse(p.x,p.y,6,3,0,0,7);
+  ctx.fill();
+
+  ctx.fillStyle="white";
+  ctx.beginPath();
+  ctx.arc(p.x,p.y-ball.z,4.5,0,7);
+  ctx.fill();
+ }
+
+ ctx.fillStyle="#14251ee8";
+ ctx.fillRect(15,15,200,54);
+ ctx.fillStyle="#f4efdc";
+ ctx.font="bold 14px Arial";
+ ctx.fillText(
+  practice?"PRACTICE RANGE":
+  zoom?"GREEN CAMERA":"HOLE OVERVIEW",
+  27,36
+ );
+ ctx.font="12px Arial";
+ ctx.fillText(
+  zoom?"Click to place target":"Zoom to inspect the green",
+  27,55
+ );
+
+ $("targetInfo").textContent=
+  "Target: "+Math.hypot(target.x,target.y).toFixed(1)+" yd";
+
+ $("carryInfo").textContent=
+  "Clean carry: "+plan.carry.toFixed(1)+" yd";
+
+ $("effortValue").textContent=$("effort").value+"%";
+}
+
+function rebuild(){
+ drawTerrain();
+ draw();
+}
+
+function update(){
+ $("courseName").textContent=
+  practice?"Practice Range":course.name;
+
+ $("date").textContent=today+" UTC";
+ $("yardage").textContent=distance()+" YD · PAR 3";
+
+ $("weather").textContent=practice?
+  "Calm wind":
+  "Wind "+(wind>0?"→":"←")+Math.abs(wind)+" mph";
+
+ $("conditions").textContent=
+  "Stimp "+course.stimp+" · Firm greens";
+
+ $("practice").textContent=practice?
+  "Return to daily":
+  "Practice range ("+practiceLeft+")";
+
+ $("practice").disabled=
+  busy||phase!==0||(!practice&&practiceLeft===0);
+
+ $("official").disabled=played||practice||busy;
+
+ $("official").textContent=played?
+  "Daily complete":
+  officialArmed?"Official armed":"Commit official shot";
+
+ $("swing").disabled=
+  busy||(!practice&&!officialArmed&&!played)
+  ||(practice&&practiceLeft===0);
+
+ $("learn").disabled=!played||busy||practice;
+ $("again").disabled=!played||busy||practice;
+ $("replay").disabled=!played||busy||!lastShot||practice;
+
+ $("slope").textContent="Slope reads: "+(5-reads.length);
+ $("water").textContent="Water test: "+waterLeft;
+ $("grid").textContent="Contour grid: "+gridLeft;
+
+ $("slope").disabled=reads.length>=5||busy||practice;
+ $("water").disabled=!waterLeft||busy||practice;
+ $("grid").disabled=!gridLeft||busy||practice;
+
+ $("status").textContent=practice?
+  "PRACTICE RANGE":
+  officialArmed?"OFFICIAL SHOT ARMED":
+  played?"DAILY COMPLETE · UNRANKED":"DAILY CHALLENGE";
+
+ $("score").textContent=record?
+  "Official score: "+record.points+
+  " pts · "+record.distance.toFixed(1)+" ft":"";
+}
+
+canvas.addEventListener("click",e=>{
+ if(busy||phase)return;
+
+ const r=canvas.getBoundingClientRect();
+ let p=unproject(
+  (e.clientX-r.left)*W/r.width,
+  (e.clientY-r.top)*H/r.height
+ );
+
+ if(tool==="slope"&&reads.length<5){
+  reads.push(p);
+  $("hint").textContent=
+   "Slope revealed. Arrow points downhill.";
+ }else if(tool==="water"&&waterLeft){
+  waterLeft--;
+  waterTrail=[];
+
+  for(let i=0;i<45;i++){
+   waterTrail.push({...p});
+   const s=gradient(p.x,p.y);
+   p={x:p.x-s.x*4,y:p.y-s.y*4};
+  }
+
+  $("hint").textContent="Water follows the downhill slope.";
+
+  setTimeout(()=>{
+   waterTrail=[];
+   draw();
+  },4500);
+
+ }else{
+  target=p;
+  $("hint").textContent=
+   "Target selected. Adjust your club and carry.";
+ }
+
+ tool="aim";
+ update();
+ draw();
+});
+
+$("overview").onclick=()=>{
+ if(!busy){zoom=false;rebuild()}
+};
+
+$("zoom").onclick=()=>{
+ if(!busy){zoom=true;rebuild()}
+};
+
+$("slope").onclick=()=>{
+ tool="slope";
+ $("hint").textContent="Click a spot to measure its slope.";
+};
+
+$("water").onclick=()=>{
+ tool="water";
+ $("hint").textContent="Click a spot to release water.";
+};
+
+$("grid").onclick=()=>{
+ if(!gridLeft||busy)return;
+ gridLeft--;
+ gridOn=true;
+ update();
+ draw();
+
+ setTimeout(()=>{
+  gridOn=false;
+  draw();
+ },10000);
+};
+
+clubs.forEach((c,i)=>{
+ $("club").add(new Option(c[0]+" · "+c[1]+" yd",i));
+});
+
+function selectClub(){
+ $("club").value=clubs.findIndex(
+  c=>c[1]<=distance()+10
+ );
+}
+
+selectClub();
+
+["club","shape","loft","spin","effort"].forEach(id=>{
+ $(id).addEventListener("input",draw);
+});
+
+$("practice").onclick=()=>{
+ if(busy||phase)return;
+
+ practice=!practice;
+ officialArmed=false;
+ target={...pin()};
+ ball=null;
+ trail=[];
+ reveal=false;
+ zoom=false;
+ tool="aim";
+
+ selectClub();
+
+ $("result").textContent=practice?
+  "Practice your swing.":"Prepare your daily shot.";
+
+ $("analysis").textContent="";
+ update();
+ rebuild();
+};
+
+$("official").onclick=()=>{
+ if(!played&&!practice&&!busy){
+  officialArmed=true;
+  $("hint").textContent=
+   "Your next shot is your official daily attempt.";
+  update();
+ }
+};
+
+function meterTick(t){
+ if(!phase)return;
+
+ const elapsed=t-start;
+
+ if(phase===1){
+  power=clamp(elapsed/13,0,110);
+  $("power").textContent=Math.round(power)+"%";
+  $("fill").style.width=power/1.1+"%";
+ }else{
+  accuracy=(Math.sin(elapsed/230)+1)*55;
+  $("power").textContent=Math.round(accuracy)+"%";
+  $("fill").style.width=accuracy/1.1+"%";
+ }
+
+ meterFrame=requestAnimationFrame(meterTick);
+}
+
+function swingDown(){
+ if(busy||$("swing").disabled)return;
+
+ if(phase===2){
+  cancelAnimationFrame(meterFrame);
+  phase=0;
+  shoot(power/100,(accuracy-100)/35);
+  return;
+ }
+
+ if(phase===0){
+  phase=1;
+  power=0;
+  start=performance.now();
+  $("swingHint").textContent="Release at 100% power.";
+  meterFrame=requestAnimationFrame(meterTick);
+ }
+}
+
+function swingUp(){
+ if(phase!==1)return;
+
+ cancelAnimationFrame(meterFrame);
+ phase=2;
+ accuracy=55;
+ start=performance.now();
+
+ $("swing").textContent="SET ACCURACY";
+ $("swingHint").textContent=
+  "Click again when the meter reaches the white line.";
+
+ meterFrame=requestAnimationFrame(meterTick);
+}
+
+$("swing").addEventListener("pointerdown",e=>{
+ e.preventDefault();
+ $("swing").setPointerCapture(e.pointerId);
+ swingDown();
+});
+
+$("swing").addEventListener("pointerup",swingUp);
+
+$("swing").addEventListener("pointercancel",()=>{
+ cancelAnimationFrame(meterFrame);
+ phase=0;
+ $("swing").textContent="HOLD TO SWING";
+});
+
+document.addEventListener("keydown",e=>{
+ if(e.code==="Space"&&!e.repeat&&
+ !["INPUT","SELECT","BUTTON"].includes(
+ document.activeElement.tagName)){
+  e.preventDefault();
+  swingDown();
+ }
+});
+
+document.addEventListener("keyup",e=>{
+ if(e.code==="Space"&&
+ !["INPUT","SELECT","BUTTON"].includes(
+ document.activeElement.tagName)){
+  e.preventDefault();
+  swingUp();
+ }
+});
+
+function simulate(p,error){
+ const plan=shotPlan(p,error);
+ const flag=pin();
+ const path=[];
+
+ for(let i=0;i<=90;i++){
+  const t=i/90;
+  path.push({
+   x:plan.x*t+plan.shape*6*Math.sin(Math.PI*t),
+   y:plan.y*t,
+   z:Math.sin(Math.PI*t)*65*plan.loft
+  });
+ }
+
+ let x=plan.x;
+ let y=plan.y;
+ const angle=Math.atan2(x,y);
+ const spin=Number($("spin").value);
+
+ let speed=(3.4+plan.carry/100)*spin/plan.loft;
+ let vx=Math.sin(angle)*speed;
+ let vy=Math.cos(angle)*speed;
+ let ace=false;
+
+ for(let i=0;i<900;i++){
+  const s=surface(x,y);
+  if(s==="Hazard"||s==="Bunker")break;
+
+  const sl=gradient(x,y);
+  const v=Math.hypot(vx,vy);
+  const friction=s==="Green"?
+   1.6*(11/course.stimp):
+   s==="Fringe"?3.2:6.5;
+
+  if(v<.08)break;
+
+  const dt=.035;
+  vx+=(-9.81*sl.x-friction*vx/v)*dt;
+  vy+=(-9.81*sl.y-friction*vy/v)*dt;
+
+  if(v<friction*dt){
+   vx=0;
+   vy=0;
+  }
+
+  x+=vx*dt;
+  y+=vy*dt;
+
+  if(i%3===0)path.push({x,y,z:0});
+
+  if(Math.hypot(x-flag.x,y-flag.y)<.065&&v<1.6){
+   x=flag.x;
+   y=flag.y;
+   ace=true;
+   break;
+  }
+ }
+
+ path.push({x,y,z:0});
+
+ const lie=surface(x,y);
+ const d=ace?0:Math.hypot(x-flag.x,y-flag.y)*3;
+
+ let points=ace?1000:
+  Math.round(999*Math.exp(-d/45));
+
+ if(lie==="Hazard")points=0;
+ if(lie==="Bunker")points=Math.min(points,75);
+ if(lie==="Rough")points=Math.min(points,150);
+ if(lie==="Fringe")points=Math.min(points,250);
+
+ return {
+  path,
+  distance:d,
+  points,
+  lie,
+  ace,
+  landingDistance:
+   Math.hypot(plan.x-flag.x,plan.y-flag.y)*3,
+  accuracy:clamp(100-Math.abs(error)*35,0,100),
+  power:Math.round(p*100)
+ };
+}
+
+function shoot(p,error){
+ const kind=practice?"Practice":
+  played?"Unranked":"Official";
+
+ if(practice)practiceLeft--;
+
+ const shot=simulate(p,error);
+ shot.kind=kind;
+ lastShot=shot;
+
+ if(kind==="Official"){
+  played=true;
+  officialArmed=false;
+  record=shot;
+
+  try{
+   localStorage.setItem(storageKey,JSON.stringify(shot));
+  }catch(e){}
+ }
+
+ animateShot(shot,false);
+}
+
+function animateShot(shot,replay){
+ busy=true;
+ ball=null;
+ trail=[];
+ reveal=false;
+ zoom=false;
+
+ $("swing").textContent="BALL IN FLIGHT";
+ $("result").textContent="Tracking your shot...";
+ $("analysis").textContent="";
+
+ update();
+ rebuild();
+
+ const started=performance.now();
+
+ function tick(t){
+  const index=Math.min(
+   shot.path.length-1,
+   Math.floor((t-started)/25)
+  );
+
+  ball=shot.path[index];
+  trail=shot.path.slice(0,index+1);
+
+  if(index>=75&&!zoom){
+   zoom=true;
+   drawTerrain();
+  }
+
+  draw();
+
+  if(index<shot.path.length-1){
+   requestAnimationFrame(tick);
+  }else{
+   busy=false;
+   showResult(shot,replay);
+   update();
+  }
+ }
+
+ requestAnimationFrame(tick);
+}
+
+function showResult(shot,replay){
+ $("result").textContent=shot.ace?
+  "HOLE IN ONE!":
+  shot.lie==="Hazard"?
+  "Hazard · 0 points":
+  shot.distance.toFixed(1)+" ft · "+shot.points+" points";
+
+ $("analysis").textContent=
+  (replay?"Replay":shot.kind)+
+  " shot. Landed "+shot.landingDistance.toFixed(1)+
+  " feet from the pin. Finished on "+
+  shot.lie.toLowerCase()+". "+
+  (shot.distance<shot.landingDistance?
+   "The green's release brought you closer. ":
+   "The ball released farther from the cup. ")+
+  "Power: "+shot.power+"%. "+
+  "Accuracy: "+Math.round(shot.accuracy)+"%.";
+
+ $("swing").textContent="HOLD TO SWING";
+ $("swingHint").textContent=
+  "Hold, release at 100%, then click for accuracy.";
+
+ $("hint").textContent="Shot complete.";
+ $("fill").style.width="0%";
+ $("power").textContent="0%";
+}
+
+$("replay").onclick=()=>{
+ if(lastShot&&!busy&&!practice){
+  animateShot(lastShot,true);
+ }
+};
+
+$("learn").onclick=()=>{
+ if(!played||busy||practice)return;
+ reveal=!reveal;
+ zoom=true;
+ rebuild();
+
+ $("hint").textContent=reveal?
+  "Green revealed. Arrows show downhill direction.":
+  "Green reveal hidden.";
+};
+
+$("again").onclick=()=>{
+ if(!played||busy||practice)return;
+
+ ball=null;
+ trail=[];
+ reveal=false;
+
+ $("result").textContent="Unranked attempt";
+ $("analysis").textContent="Your official score is locked.";
+ $("hint").textContent="Select your next landing target.";
+
+ draw();
+ update();
+};
+
+if(record){
+ lastShot=record;
+ $("result").textContent=
+  "Daily completed: "+record.distance.toFixed(1)+" ft";
+}
+
+update();
+rebuild();
+</script>
+</body>
+</html>
