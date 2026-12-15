@@ -142,9 +142,10 @@ input{accent-color:#dfc17d}
 
  <div class="stats">
   <strong id="carryInfo"></strong>
-  <small>Gold crosshair = aim · White ring = carry</small>
+  <small>Gold crosshair = aim · Judge carry yourself</small>
  </div>
 
+ <canvas id="golfer" width="420" height="180" style="width:min(100%,420px);margin:12px auto;background:#294538"></canvas>
  <div class="meter">
   <div id="fill"></div>
   <div class="mark"></div>
@@ -181,8 +182,7 @@ input{accent-color:#dfc17d}
   <summary>How to play</summary>
   <p>Zoom into the green and click your intended
   landing location. Choose a club, trajectory,
-  spin and effort to align the white carry ring
-  with your intended target.</p>
+  spin and effort to judge your intended landing spot.</p>
   <p>Use your five slope reads, water test and
   temporary contour grid to understand how
   the ball might roll.</p>
@@ -448,11 +448,10 @@ function drawTerrain(){
    if(greenEdge(p.x,p.y)>1.07)continue;
    const sl=gradient(p.x,p.y);
    const shade=clamp(
-    1+sl.x*1.7-sl.y*1.4,.74,1.2
+    1+sl.x*3.8-sl.y*3.2,.55,1.35
    );
-   const stripe=Math.floor(
-    (p.x+p.y*.4)/3
-   )%2===0?1.04:.96;
+   const contour=Math.floor(elevation(p.x,p.y)/.12)%2===0?1.06:.94;
+   const stripe=contour*(Math.floor((p.x+p.y*.4)/3)%2===0?1.04:.96);
 
    ctx.fillStyle="rgb("+
     Math.round(139*shade*stripe)+","+
@@ -514,14 +513,14 @@ function shotPlan(p=1,error=0){
  const effort=Number($("effort").value)/100;
  const loft=Number($("loft").value);
  const shape=Number($("shape").value);
- const angle=Math.atan2(target.x,target.y)+error*.06;
+ const angle=Math.atan2(target.x,target.y)+error*.095;
 
  const carry=club[1]*effort*p*
   (1-(loft-1)*.1)+(practice?0:2);
 
  return {
   x:Math.sin(angle)*carry+
-   (practice?0:wind*.25*loft)+shape*3,
+   (practice?0:wind*.48*loft)+shape*3,
   y:Math.cos(angle)*carry,
   carry,loft,shape,club:club[0]
  };
@@ -566,7 +565,7 @@ function slopeArrow(x,y){
 function draw(){
  ctx.drawImage(background,0,0);
 
- if(gridOn||reveal){
+ if(zoom||gridOn||reveal){
   ctx.save();
   greenShape();
   ctx.clip();
@@ -579,7 +578,7 @@ function draw(){
    line(project(-22,y),project(22,y),"#ffffff66");
   }
 
-  if(reveal){
+  if(zoom||reveal){
    for(let x=-12;x<=12;x+=6){
     for(let y=distance()-15;y<=distance()+18;y+=6){
      slopeArrow(x,y);
@@ -632,12 +631,7 @@ function draw(){
   line({x:aim.x,y:aim.y-12},
    {x:aim.x,y:aim.y+12},"#ffe09b",2);
 
-  ctx.strokeStyle="white";
-  ctx.beginPath();
-  ctx.ellipse(carry.x,carry.y,
-   Math.max(6,scale()*1.8),
-   Math.max(5,scale()*1.2),0,0,7);
-  ctx.stroke();
+  
  }
 
  for(let i=1;i<trail.length;i++){
@@ -680,7 +674,7 @@ function draw(){
   "Target: "+Math.hypot(target.x,target.y).toFixed(1)+" yd";
 
  $("carryInfo").textContent=
-  "Clean carry: "+plan.carry.toFixed(1)+" yd";
+  "Stock club: "+clubs[Number($("club").value)][1]+" yd";
 
  $("effortValue").textContent=$("effort").value+"%";
 }
@@ -862,17 +856,19 @@ $("official").onclick=()=>{
  }
 };
 
+function golferPose(a){const c=$("golfer"),g=c.getContext("2d");g.clearRect(0,0,420,180);g.fillStyle="#294538";g.fillRect(0,0,420,180);g.fillStyle="#648348";g.fillRect(0,145,420,35);function limb(x,y,X,Y,w,col){g.strokeStyle=col;g.lineWidth=w;g.lineCap="round";g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()}let hip=[195,100],shoulder=[190+8*Math.sin(a),57],hand=[shoulder[0]+39*Math.cos(a),shoulder[1]+39*Math.sin(a)];limb(...hip,177,145,13,"#d9d3bd");limb(...hip,216,145,13,"#d9d3bd");limb(...hip,...shoulder,29,"#f2eee2");limb(...shoulder,...hand,9,"#cba27d");limb(shoulder[0]+9,shoulder[1]+5,...hand,8,"#cba27d");g.fillStyle="#cba27d";g.beginPath();g.arc(shoulder[0],36,13,0,7);g.fill();g.fillStyle="#dfc17d";g.fillRect(shoulder[0]-14,22,31,8);let end=[hand[0]+66*Math.cos(a+.35),hand[1]+66*Math.sin(a+.35)];limb(...hand,...end,3,"#d7dedb");limb(end[0]-5,end[1],end[0]+5,end[1],7,"#18251f");g.fillStyle="white";g.beginPath();g.arc(263,143,4,0,7);g.fill()}
+golferPose(1.1);
 function meterTick(t){
  if(!phase)return;
 
  const elapsed=t-start;
 
  if(phase===1){
-  power=clamp(elapsed/13,0,110);
+  power=clamp(elapsed/13,0,110);golferPose(1.1-power/100*3.8);
   $("power").textContent=Math.round(power)+"%";
   $("fill").style.width=power/1.1+"%";
  }else{
-  accuracy=(Math.sin(elapsed/230)+1)*55;
+  accuracy=(Math.sin(elapsed/230)+1)*55;golferPose(-2.7+accuracy/110*3.8);
   $("power").textContent=Math.round(accuracy)+"%";
   $("fill").style.width=accuracy/1.1+"%";
  }
@@ -965,7 +961,7 @@ function simulate(p,error){
  const angle=Math.atan2(x,y);
  const spin=Number($("spin").value);
 
- let speed=(3.4+plan.carry/100)*spin/plan.loft;
+ let speed=(4.5+plan.carry/85)*spin/plan.loft;
  let vx=Math.sin(angle)*speed;
  let vy=Math.cos(angle)*speed;
  let ace=false;
@@ -977,7 +973,7 @@ function simulate(p,error){
   const sl=gradient(x,y);
   const v=Math.hypot(vx,vy);
   const friction=s==="Green"?
-   1.6*(11/course.stimp):
+   1.25*(11/course.stimp):
    s==="Fringe"?3.2:6.5;
 
   if(v<.08)break;
@@ -1031,6 +1027,7 @@ function simulate(p,error){
 }
 
 function shoot(p,error){
+ const swingStart=performance.now();function finish(t){let f=Math.min(1,(t-swingStart)/450);golferPose(1.1-f*3.5);if(f<1)requestAnimationFrame(finish)}requestAnimationFrame(finish);
  const kind=practice?"Practice":
   played?"Unranked":"Official";
 
