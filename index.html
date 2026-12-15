@@ -90,7 +90,7 @@ input{accent-color:#dfc17d}
  .meter{height:32px}
  #golfer{max-height:125px;object-fit:contain}
 }
-</style>
+body{background:radial-gradient(ellipse at 50% 0,#284638 0,#101e17 65%);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif}main{max-width:1440px}header{padding:18px 22px;background:linear-gradient(120deg,#203d2e,#14291f);border:1px solid #52705a;border-radius:16px;box-shadow:0 12px 32px #0003}h1{letter-spacing:2px;font-size:clamp(26px,4vw,42px)}h2{font-family:inherit;font-weight:650}button,select{background:linear-gradient(#355744,#233e30);border-color:#587660;border-radius:9px}button.gold{background:linear-gradient(#f2d99b,#cba45c);box-shadow:0 3px 12px #dfc17d25}button:focus-visible,select:focus-visible{outline:2px solid #ffe2a1;outline-offset:3px}#course{border:1px solid #8ba477;box-shadow:0 18px 44px #0006;border-radius:16px}.panel{background:linear-gradient(145deg,#233d2e,#182c22);border-color:#48644f;box-shadow:0 8px 24px #0002}.controls label{font-weight:600}.stats{font-variant-numeric:tabular-nums}.meter{border:1px solid #65816b}.toolbar{padding:14px 0}@media(min-width:1000px){main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}main>header,main>.toolbar,main>.stats,main>.panel:nth-last-child(1){grid-column:1/-1}#course{grid-column:1;grid-row:3/5}main>.panel:nth-of-type(3){grid-column:2;grid-row:3/5;margin:0}main>.panel:nth-of-type(3) .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}main>.panel:nth-of-type(3) label{display:flex;flex-direction:column;gap:5px}main>.panel:nth-of-type(3) select{width:100%}main>.panel:nth-of-type(3) .toolbar button{flex:1 1 100%}main>.panel:nth-of-type(4){grid-column:1/-1}}</style>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -99,7 +99,7 @@ input{accent-color:#dfc17d}
  <div>
   <h1>DeskCaddie</h1>
   <small>Your daily golf fix.</small>
-  <small>V7 · MOBILE READY</small>
+  <small>V8 · COURSE EDITION</small>
   <h2 id="courseName"></h2>
   <small id="date"></small>
  </div>
@@ -415,7 +415,7 @@ const bg=background.getContext("2d");
 function drawTerrain(){
  const ocean=ctx.createLinearGradient(0,0,W,H);
  ocean.addColorStop(0,course.water);
- ocean.addColorStop(1,"#234654");
+ ocean.addColorStop(.55,course.water); ocean.addColorStop(1,"#163c4c");
  ctx.fillStyle=ocean;
  ctx.fillRect(0,0,W,H);
 
@@ -440,7 +440,7 @@ function drawTerrain(){
  ctx.save();
  ctx.clip();
 
- ctx.fillStyle=course.grass;
+ const turf=ctx.createLinearGradient(0,0,W,H);turf.addColorStop(0,"#344e30");turf.addColorStop(.42,course.grass);turf.addColorStop(1,"#526b38");ctx.fillStyle=turf;
  ctx.fillRect(0,0,W,H);
 
  for(let i=0;i<7000;i++){
@@ -454,6 +454,7 @@ function drawTerrain(){
 
  ellipse(0,distance()-40,25,60,"#537b3d");
  ellipse(0,distance()-35,18,52,"#86a65b");
+ ctx.save();const f=project(0,distance()-35);ctx.beginPath();ctx.ellipse(f.x,f.y,18*scale(),52*scale(),0,0,Math.PI*2);ctx.clip();for(let i=-80;i<80;i+=8){const a=project(-25,distance()-35+i),b=project(25,distance()-35+i+14);ctx.strokeStyle="#efffc31b";ctx.lineWidth=4*scale();ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}ctx.restore();
 
  greenShape(1.25);
  ctx.fillStyle="#4e783d";
@@ -476,13 +477,13 @@ function drawTerrain(){
    const shade=clamp(
     1+sl.x*3.8-sl.y*3.2,.55,1.35
    );
-   const contour=Math.floor(elevation(p.x,p.y)/.12)%2===0?1.13:.87;
+   const contour=Math.floor(elevation(p.x,p.y)/.12)%2===0?1.045:.955;
    const stripe=contour*(Math.floor((p.x+p.y*.4)/3)%2===0?1.04:.96);
 
    ctx.fillStyle="rgb("+
-    Math.round(139*shade*stripe)+","+
-    Math.round(174*shade*stripe)+","+
-    Math.round(94*shade*stripe)+")";
+    Math.round(126*shade*stripe)+","+
+    Math.round(169*shade*stripe)+","+
+    Math.round(91*shade*stripe)+")";
 
    ctx.fillRect(x,y,step,step);
   }
@@ -523,10 +524,10 @@ function drawTerrain(){
   const y=random(i+900)*230;
   const r=2+random(i+500)*2;
 
-  ellipse(x+.8,y-.8,r*1.3,r*.7,"#233b2755");
+  ellipse(x+1.8,y-1.8,r*1.6,r*.9,"#132c2466");
   ellipse(x,y,r,r,"#345a35");
   ellipse(x-.5,y+.6,r*.75,r*.75,"#537b43");
-  ellipse(x-.7,y+.9,r*.4,r*.4,"#76994f");
+  ellipse(x-.7,y+.9,r*.4,r*.4,"#76994f"); for(let j=0;j<5;j++){const a=j*1.256+i;ellipse(x+Math.cos(a)*r*.48,y+Math.sin(a)*r*.48,r*.48,r*.48,j%2?"#426c3b":"#60874a")}
  }
 
  ctx.restore();
@@ -624,7 +625,7 @@ function draw(){
  for(let i=0;i+1<cross.length;i+=2)line(cross[i],cross[i+1],"#254b35aa",1.1);
  }}
  ctx.restore();
- ctx.fillStyle="#14251eee";ctx.fillRect(W-255,14,240,66);ctx.fillStyle="#fff4ce";ctx.font="bold 14px Arial";ctx.fillText("GREEN READING · V3",W-242,34);ctx.font="12px Arial";ctx.fillText("Arrows = downhill · % = grade",W-242,52);ctx.fillText("Tight contours = steeper slope",W-242,69);
+ ctx.fillStyle="#14251eee";ctx.fillRect(W-255,14,240,66);ctx.fillStyle="#fff4ce";ctx.font="bold 14px Arial";ctx.fillText("GREEN READING",W-242,34);ctx.font="12px Arial";ctx.fillText("Arrows = downhill · % = grade",W-242,52);ctx.fillText("Tight contours = steeper slope",W-242,69);
 }
 reads.forEach(p=>slopeArrow(p.x,p.y));
 
