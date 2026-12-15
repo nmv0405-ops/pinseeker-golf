@@ -81,7 +81,7 @@ input{accent-color:#dfc17d}
 <header>
  <div>
   <h1>PINSEEKER</h1>
-  <small>V5 · LIVE DAILY COMPETITION</small>
+  <small>V6 · NEW COURSE EVERY DAY</small>
   <h2 id="courseName"></h2>
   <small id="date"></small>
  </div>
@@ -216,7 +216,15 @@ const courses = [
  {name:"Autumn Hollow",distance:145,grass:"#827e42",water:"#617b87",stimp:10}
 ];
 
-const course = courses[seed % courses.length];
+const dayNumber=Math.floor(Date.parse(today+"T00:00:00Z")/86400000);
+const courseRandom=n=>{let v=Math.sin(dayNumber*78.233+n*127.1)*43758.5453;return v-Math.floor(v)};
+const base=courses[dayNumber%courses.length];
+const course={...base,name:base.name+" · "+today,distance:135+Math.floor(courseRandom(1)*66),stimp:Math.round((10+courseRandom(2)*2)*10)/10};
+const layout={rx:15+courseRandom(3)*5,ry:17+courseRandom(4)*6,phase:courseRandom(5)*6.28,tilt:(courseRandom(6)-.5)*.07, ridge:courseRandom(7)*14-7,tier:courseRandom(8)*12-6, direction:dayNumber%2?1:-1,shore:33+courseRandom(9)*7};
+function radii(){return practice?[18,22]:[layout.rx,layout.ry]}
+function edgeRadius(a){return 1+.09*Math.sin(a*3+(practice?0:layout.phase))+.04*Math.cos(a*5)}
+function shoreline(y){return layout.shore+5*Math.sin(y/16+layout.phase)}
+
 const wind = (seed % 2 ? 1 : -1) * (7 + seed % 12);
 
 const clubs = [
@@ -265,8 +273,8 @@ function distance(){
 
 function pin(){
  return {
-  x:practice ? 0 : -4 + seed % 5,
-  y:distance() + (practice ? 0 : 3)
+  x:practice ? 0 : Math.round(courseRandom(10)*16-8),
+  y:distance() + (practice ? 0 : Math.round(courseRandom(11)*18-9))
  };
 }
 
@@ -302,10 +310,10 @@ function unproject(x,y){
 function elevation(x,y){
  if(practice)return 0;
  const v=y-distance();
- return .025*x
-  + .38*Math.exp(-Math.pow((x-5)/4,2))
-  + .42*Math.tanh((v-4)/4)
-  + .15*Math.sin(v/5+x/7)
+ return layout.tilt*x
+  + .38*Math.exp(-Math.pow((x-layout.ridge)/4,2))
+  + layout.direction*.42*Math.tanh((v-layout.tier)/4)
+  + .15*Math.sin(v/5+x/7+layout.phase)
   + .18*Math.tanh((v+15)/3);
 }
 
@@ -319,15 +327,14 @@ function gradient(x,y){
 
 function greenEdge(x,y){
  const v=y-distance();
- const a=Math.atan2(v/22,x/18);
- return Math.hypot(x/18,v/22)/
-  (1+.07*Math.sin(a*3)+.04*Math.cos(a*5));
+ const [rx,ry]=radii(),a=Math.atan2(v/ry,x/rx);
+ return Math.hypot(x/rx,v/ry)/edgeRadius(a);
 }
 
 const bunkers=[
- [-22,-5,6,9],
- [19,13,6,7],
- [10,-24,8,4]
+ [-layout.rx-5,-8+courseRandom(12)*15,5+courseRandom(13)*3,6+courseRandom(14)*3],
+ [layout.rx+5,8-courseRandom(15)*15,5,6+courseRandom(16)*3],
+ [(courseRandom(17)-.5)*18,-layout.ry-5,7,4]
 ];
 
 function surface(x,y){
@@ -340,7 +347,7 @@ function surface(x,y){
     (y-distance()-b[1])/b[3]
    )<1)return "Bunker";
   }
-  if(x>32+5*Math.sin(y/16)
+  if(x>shoreline(y)
    ||y>distance()+42
    ||Math.abs(x)>65)return "Hazard";
  }
@@ -369,10 +376,10 @@ function greenShape(mult=1){
  ctx.beginPath();
  for(let i=0;i<=120;i++){
   const a=i/120*Math.PI*2;
-  const r=1+.07*Math.sin(a*3)+.04*Math.cos(a*5);
+  const r=edgeRadius(a),[rx,ry]=radii();
   const p=project(
-   Math.cos(a)*18*r*mult,
-   distance()+Math.sin(a)*22*r*mult
+   Math.cos(a)*rx*r*mult,
+   distance()+Math.sin(a)*ry*r*mult
   );
   if(i===0)ctx.moveTo(p.x,p.y);
   else ctx.lineTo(p.x,p.y);
@@ -403,7 +410,7 @@ function drawTerrain(){
  ctx.moveTo(0,-1000);
  for(let i=0;i<=100;i++){
   const y=distance()+80-i*4;
-  const p=project(32+5*Math.sin(y/16),y);
+  const p=project(shoreline(y),y);
   ctx.lineTo(p.x,p.y);
  }
  ctx.lineTo(0,H+1000);
@@ -1148,7 +1155,21 @@ function animateShot(shot,replay){
  requestAnimationFrame(tick);
 }
 
+function celebrateAce(kind){
+ const old=document.getElementById("aceCelebration");if(old)old.remove();
+ const overlay=document.createElement("div");overlay.id="aceCelebration";overlay.style.cssText="position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#10251dbb;overflow:hidden";
+ const panel=document.createElement("div");panel.style.cssText="position:relative;z-index:2;text-align:center;padding:32px;background:#193b29;border:2px solid #e9ca78;border-radius:22px;box-shadow:0 0 65px #e9ca7880";
+ const title=document.createElement("h1");title.textContent="HOLE IN ONE!";title.style.cssText="font-size:clamp(30px,7vw,76px);letter-spacing:2px;color:#ffe19a";
+ const detail=document.createElement("p");detail.textContent=kind==="Official"?"An ace on today's daily challenge!":"An incredible ace! · "+kind;
+ const close=document.createElement("button");close.textContent="Continue";close.className="gold";close.onclick=()=>overlay.remove();
+ panel.append(title,detail,close);overlay.append(panel);document.body.append(overlay);close.focus();
+ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
+ panel.animate([{transform:"scale(.55)",opacity:0},{transform:"scale(1.08)",opacity:1},{transform:"scale(1)"}],{duration:650});
+ for(let i=0;i<100;i++){const piece=document.createElement("i");piece.style.cssText="position:absolute;left:"+Math.random()*100+"%;top:-20px;width:9px;height:15px;background:"+["#ffd66e","#fff","#70db9a","#f99a58"][i%4];overlay.append(piece);piece.animate([{transform:"translateY(-30px) rotate(0deg)"},{transform:"translate("+((Math.random()-.5)*250)+"px,110vh) rotate(900deg)"}],{duration:2000+Math.random()*2200,delay:Math.random()*800,fill:"forwards"})}
+ }
+}
 function showResult(shot,replay){
+ if(shot.ace)celebrateAce(shot.kind);
  if(shot.kind==="Official"&&!replay)showBoard(true);
  $("result").textContent=shot.ace?
   "HOLE IN ONE!":
