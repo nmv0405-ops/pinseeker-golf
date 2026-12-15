@@ -99,7 +99,7 @@ body{background:radial-gradient(ellipse at 50% 0,#284638 0,#101e17 65%);font-fam
  <div>
   <h1>DeskCaddie</h1>
   <small>Your daily golf fix.</small>
-  <small>V8 · COURSE EDITION</small>
+  <small>V9 · AERIAL COURSE</small>
   <h2 id="courseName"></h2>
   <small id="date"></small>
  </div>
@@ -310,7 +310,7 @@ function random(n){
 }
 
 function scale(){
- return mobile ? (zoom ? Math.min(W/48,H/56) : Math.min(W/100,(H-45)/(distance()+45))) : (zoom ? 10.5 : 2.35);
+ return zoom ? Math.min(W/48,H/56) : Math.min(W/115,(H-65)/(distance()+30));
 }
 
 function project(x,y){
@@ -435,7 +435,7 @@ function drawTerrain(){
  }
  ctx.lineTo(0,H+1000);
  ctx.closePath();
- ctx.fillStyle="#aaa17c";
+ ctx.strokeStyle="#8cc8c477";ctx.lineWidth=12;ctx.stroke();ctx.strokeStyle="#d6c49b";ctx.lineWidth=5;ctx.stroke();ctx.fillStyle="#aaa17c";
  ctx.fill();
  ctx.save();
  ctx.clip();
@@ -452,6 +452,7 @@ function drawTerrain(){
   );
  }
 
+ for(let i=0;i<95;i++){const x=-18-random(i+2300)*100,y=random(i+2400)*(distance()+65)-10;const p=project(x,y),rr=(8+random(i+2500)*24)*scale();const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,rr);g.addColorStop(0,i%2?"#a2b66b38":"#182e2455");g.addColorStop(1,"#536e3900");ctx.fillStyle=g;ctx.fillRect(p.x-rr,p.y-rr,rr*2,rr*2)}
  ellipse(0,distance()-40,25,60,"#537b3d");
  ellipse(0,distance()-35,18,52,"#86a65b");
  ctx.save();const f=project(0,distance()-35);ctx.beginPath();ctx.ellipse(f.x,f.y,18*scale(),52*scale(),0,0,Math.PI*2);ctx.clip();for(let i=-80;i<80;i+=8){const a=project(-25,distance()-35+i),b=project(25,distance()-35+i+14);ctx.strokeStyle="#efffc31b";ctx.lineWidth=4*scale();ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}ctx.restore();
@@ -474,9 +475,7 @@ function drawTerrain(){
    const p=unproject(x,y);
    if(greenEdge(p.x,p.y)>1.07)continue;
    const sl=gradient(p.x,p.y);
-   const shade=clamp(
-    1+sl.x*3.8-sl.y*3.2,.55,1.35
-   );
+   const shade=clamp(1+sl.x*1.25-sl.y*1.1,.83,1.17);
    const contour=Math.floor(elevation(p.x,p.y)/.12)%2===0?1.045:.955;
    const stripe=contour*(Math.floor((p.x+p.y*.4)/3)%2===0?1.04:.96);
 
@@ -519,10 +518,10 @@ function drawTerrain(){
  ellipse(-3,1,.7,.7,"#ead8af");
  ellipse(3,1,.7,.7,"#ead8af");
 
- for(let i=0;i<55;i++){
-  const x=-30-random(i+400)*25;
-  const y=random(i+900)*230;
-  const r=2+random(i+500)*2;
+ for(let i=0;i<155;i++){
+  const x=-32-random(i+400)*155;
+  const y=random(i+900)*(distance()+85)-25;
+  const r=2+random(i+500)*4;
 
   ellipse(x+1.8,y-1.8,r*1.6,r*.9,"#132c2466");
   ellipse(x,y,r,r,"#345a35");
@@ -531,6 +530,7 @@ function drawTerrain(){
  }
 
  ctx.restore();
+ const vignette=ctx.createRadialGradient(W*.5,H*.5,H*.25,W*.5,H*.5,W*.65);vignette.addColorStop(0,"#00000000");vignette.addColorStop(1,"#0a211d44");ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
  bg.clearRect(0,0,W,H);
  bg.drawImage(canvas,0,0);
 }
