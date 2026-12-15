@@ -723,7 +723,7 @@ function rebuild(){
  draw();
 }
 
-const API="https://pinseeker-api.nmv0405.workers.dev";
+const API=location.hostname.endsWith(".pages.dev")?"/api":"https://pinseeker-api.nmv0405.workers.dev";
 let playerId=localStorage.getItem("pinseeker-player-id"),username=localStorage.getItem("pinseeker-username")||"",boardData=null,boardBusy=false;
 if(!playerId){playerId=crypto.randomUUID();localStorage.setItem("pinseeker-player-id",playerId)}
 function chooseName(){
@@ -755,7 +755,7 @@ async function showBoard(submit=false){
 }
 $("refreshBoard").onclick=()=>showBoard();
 $("retryScore").onclick=()=>{if(chooseName())showBoard(true)};
-$("shareScore").onclick=async()=>{if(!boardData?.personal)return;const p=boardData.personal;const message="DeskCaddie | "+today+" UTC\n"+p.distance.toFixed(1)+" ft from the pin · Rank #"+p.rank+" of "+boardData.totalPlayers+"\nhttps://nmv0405-ops.github.io/pinseeker-golf/";try{await navigator.clipboard.writeText(message);$("shareScore").textContent="Copied!"}catch(e){prompt("Copy your result:",message)}};
+$("shareScore").onclick=async()=>{if(!boardData?.personal)return;const p=boardData.personal;const message="DeskCaddie | "+today+" UTC\n"+p.distance.toFixed(1)+" ft from the pin · Rank #"+p.rank+" of "+boardData.totalPlayers+"\nhttps://deskcaddie.pages.dev/";try{await navigator.clipboard.writeText(message);$("shareScore").textContent="Copied!"}catch(e){prompt("Copy your result:",message)}};
 
 function update(){
  $("courseName").textContent=
