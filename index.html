@@ -188,7 +188,7 @@ input{accent-color:#dfc17d}
  <h2 id="result">Your shot awaits.</h2>
  <p id="analysis"></p>
  <div id="score"></div>
- <div id="dailyBoard" hidden style="margin:16px 0;padding:16px;border:1px solid #647c68;border-radius:10px"><h2>Daily leaderboard · Top 5</h2><p id="boardCount"></p><div id="boardRows"></div><p id="personalRank"></p><button id="shareScore" disabled>Share result</button> <button id="refreshBoard">Refresh scores</button> <button id="retryScore">Submit / retry score</button><p><small>One official score per browser identity. Replays are unranked.</small></p></div>
+ <div id="dailyBoard" hidden style="margin:16px 0;padding:16px;border:1px solid #647c68;border-radius:10px"><h2>Daily leaderboard · Top 5</h2><p id="boardCount"></p><div id="boardRows"></div><p id="personalRank"></p><p id="dailyStreak" aria-live="polite"></p><button id="shareScore" disabled>Share result</button> <button id="refreshBoard">Refresh scores</button> <button id="retryScore">Submit / retry score</button><p><small>One official score per browser identity. Replays are unranked.</small></p></div>
  <div class="toolbar">
   <button id="replay" disabled>Watch replay</button>
   <button id="learn" disabled>Reveal green slopes</button>
@@ -749,6 +749,7 @@ async function showBoard(submit=false){
  const data=await res.json();if(!res.ok)throw Error(data.error||"Request failed");
  if(data.day!==today)throw Error("New daily challenge available. Refresh the game.");
  boardData=data;
+ $("dailyStreak").textContent=Number.isInteger(data.streak)?"🔥 "+data.streak+"-day playing streak"+(data.personal?" · Today complete":" · Play today to keep it going"):"";
  $("boardCount").textContent=data.totalPlayers+" player"+(data.totalPlayers===1?"":"s")+" completed today's challenge";
  const rows=$("boardRows");rows.replaceChildren();
  data.leaderboard.forEach((p,i)=>{const row=document.createElement("div");row.style.cssText="display:flex;justify-content:space-between;padding:12px 4px;border-bottom:1px solid #647c68";const name=document.createElement("span"),score=document.createElement("strong");name.textContent=(i+1)+". "+p.username;score.textContent=p.distance.toFixed(1)+" ft";row.append(name,score);rows.append(row)});
