@@ -99,7 +99,7 @@ body{background:radial-gradient(ellipse at 50% 0,#284638 0,#101e17 65%);font-fam
  <div>
   <h1>DeskCaddie</h1>
   <small>Your daily golf fix.</small>
-  <small>V10 · SIGNATURE COURSES</small>
+  <small>V11 · TEE CAMERA</small>
   <h2 id="courseName"></h2>
   <small id="date"></small>
  </div>
@@ -111,7 +111,7 @@ body{background:radial-gradient(ellipse at 50% 0,#284638 0,#101e17 65%);font-fam
 </header>
 
 <div class="toolbar">
- <button id="overview">Hole overview</button>
+ <button id="teeCamera">Tee view</button><button id="overview">Aerial view</button>
  <button id="zoom">Green zoom</button>
  <button id="slope" style="display:none">Slope reads: 5</button>
  <button id="water">Water test: 1</button>
@@ -595,7 +595,20 @@ function slopeArrow(x,y){
  );
 }
 
+let teeView=false;
+function drawTeeView(){
+ const sky=ctx.createLinearGradient(0,0,0,H*.62);sky.addColorStop(0,"#609ac0");sky.addColorStop(.75,"#d6e8df");sky.addColorStop(1,"#f5e7bb");ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ const horizon=H*.37;
+ for(let layer=0;layer<3;layer++){ctx.beginPath();ctx.moveTo(0,H);for(let i=0;i<=80;i++){const x=i*W/80,y=horizon+layer*H*.045-Math.sin(i*.13+layer*2)*H*.045-Math.sin(i*.29+layout.phase)*H*.025;ctx.lineTo(x,y)}ctx.lineTo(W,H);ctx.closePath();ctx.fillStyle=["#789b91","#547e68","#365b42"][layer];ctx.fill()}
+ const ground=ctx.createLinearGradient(0,horizon,0,H);ground.addColorStop(0,"#698b50");ground.addColorStop(1,"#304d2b");ctx.fillStyle=ground;ctx.fillRect(0,horizon+H*.1,W,H);
+ const water=ctx.createLinearGradient(0,horizon,0,H);water.addColorStop(0,"#9cc9c9");water.addColorStop(1,"#285d70");ctx.beginPath();ctx.moveTo(W*.62,horizon+H*.1);ctx.bezierCurveTo(W*.68,H*.6,W*.75,H*.7,W*.83,H);ctx.lineTo(W,H);ctx.lineTo(W,horizon+H*.1);ctx.closePath();ctx.fillStyle=water;ctx.fill();
+ ctx.beginPath();ctx.moveTo(W*.43,horizon+H*.13);ctx.bezierCurveTo(W*.32,H*.62,W*.29,H*.84,W*.14,H);ctx.lineTo(W*.76,H);ctx.bezierCurveTo(W*.64,H*.75,W*.61,H*.55,W*.57,horizon+H*.13);ctx.closePath();ctx.fillStyle="#91ad65";ctx.fill();ctx.save();ctx.clip();for(let i=0;i<12;i++){let y=horizon+H*.13+Math.pow(i/12,2)*H*.5;ctx.fillStyle="#e4efae20";ctx.fillRect(0,y,W,3+i*2)}ctx.restore();
+ for(let i=0;i<36;i++){const depth=random(i+8100),y=horizon+H*.12+depth*H*.47,x=W*(.04+random(i+8200)*.25),rr=(.012+depth*.035)*W;ctx.fillStyle="#233d2c";ctx.fillRect(x-rr*.09,y-rr,rr*.18,rr);for(let j=0;j<4;j++){ctx.beginPath();ctx.ellipse(x+Math.cos(j*1.7)*rr*.35,y-rr*(1.1+j*.12),rr*.65,rr*.8,0,0,7);ctx.fillStyle=["#315a38","#487b46","#608c4d","#38673d"][j];ctx.fill()}}
+ const gx=W*.5,gy=horizon+H*.15;ctx.fillStyle="#b4cb83";ctx.beginPath();ctx.ellipse(gx,gy,W*.085,H*.025,0,0,7);ctx.fill();for(const side of [-1,1]){ctx.fillStyle="#e3d1a8";ctx.beginPath();ctx.ellipse(gx+side*W*.095,gy+H*.012,W*.025,H*.012,0,0,7);ctx.fill()}line({x:gx,y:gy},{x:gx,y:gy-H*.10},"#fff",2);ctx.fillStyle="#dfc17d";ctx.beginPath();ctx.moveTo(gx,gy-H*.10);ctx.lineTo(gx+W*.035,gy-H*.08);ctx.lineTo(gx,gy-H*.06);ctx.fill();
+ ctx.fillStyle="#14251ee8";ctx.fillRect(15,15,Math.min(W-30,310),64);ctx.fillStyle="#fff4ce";ctx.font="bold 15px Arial";ctx.fillText("TEE VIEW · SCENIC PREVIEW",27,38);ctx.font="12px Arial";ctx.fillText("Select aerial or green view to aim",27,58);
+}
 function draw(){
+ if(teeView&&!busy){drawTeeView();return;}
  ctx.drawImage(background,0,0);
 
  if(zoom||gridOn||reveal){
@@ -824,6 +837,7 @@ function update(){
 }
 
 canvas.addEventListener("click",e=>{
+ if(teeView){teeView=false;zoom=false;rebuild();return;}
  if(busy||phase)return;
 
  const r=canvas.getBoundingClientRect();
@@ -864,11 +878,14 @@ canvas.addEventListener("click",e=>{
  draw();
 });
 
+$("teeCamera").onclick=()=>{if(!busy&&!phase){teeView=true;draw()}};
 $("overview").onclick=()=>{
+ teeView=false;
  if(!busy){zoom=false;rebuild()}
 };
 
 $("zoom").onclick=()=>{
+ teeView=false;
  if(!busy){zoom=true;rebuild();if(mobile)canvas.scrollIntoView({block:"center",behavior:"smooth"})}
 };
 
@@ -912,6 +929,7 @@ selectClub();
 });
 
 $("practice").onclick=()=>{
+ teeView=false;
  if(busy||phase)return;
 
  practice=!practice;
