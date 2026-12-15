@@ -81,7 +81,7 @@ input{accent-color:#dfc17d}
 <header>
  <div>
   <h1>PINSEEKER</h1>
-  <small>THE DAILY GOLF CHALLENGE</small>
+  <small>V3 · GREEN READING CHALLENGE</small>
   <h2 id="courseName"></h2>
   <small id="date"></small>
  </div>
@@ -95,7 +95,7 @@ input{accent-color:#dfc17d}
 <div class="toolbar">
  <button id="overview">Hole overview</button>
  <button id="zoom">Green zoom</button>
- <button id="slope">Slope reads: 5</button>
+ <button id="slope" style="display:none">Slope reads: 5</button>
  <button id="water">Water test: 1</button>
  <button id="grid">Contour grid: 1</button>
 </div>
@@ -183,9 +183,7 @@ input{accent-color:#dfc17d}
   <p>Zoom into the green and click your intended
   landing location. Choose a club, trajectory,
   spin and effort to judge your intended landing spot.</p>
-  <p>Use your five slope reads, water test and
-  temporary contour grid to understand how
-  the ball might roll.</p>
+  <p>Zoom to see automatic downhill arrows, slope percentages and elevation contours.</p>
   <p>Hold the swing button and release at the
   white line. Then click again when the
   accuracy meter reaches the white line.</p>
@@ -441,7 +439,7 @@ function drawTerrain(){
  ctx.save();
  ctx.clip();
 
- const step=4;
+ const step=2;
  for(let y=0;y<H;y+=step){
   for(let x=0;x<W;x+=step){
    const p=unproject(x,y);
@@ -450,7 +448,7 @@ function drawTerrain(){
    const shade=clamp(
     1+sl.x*3.8-sl.y*3.2,.55,1.35
    );
-   const contour=Math.floor(elevation(p.x,p.y)/.12)%2===0?1.06:.94;
+   const contour=Math.floor(elevation(p.x,p.y)/.12)%2===0?1.13:.87;
    const stripe=contour*(Math.floor((p.x+p.y*.4)/3)%2===0?1.04:.96);
 
    ctx.fillStyle="rgb("+
@@ -513,9 +511,10 @@ function shotPlan(p=1,error=0){
  const effort=Number($("effort").value)/100;
  const loft=Number($("loft").value);
  const shape=Number($("shape").value);
- const angle=Math.atan2(target.x,target.y)+error*.095;
+ const angle=Math.atan2(target.x,target.y)+error*.12;
 
- const carry=club[1]*effort*p*
+ const strike=1-Math.min(.16,Math.abs(error)*.045);
+ const carry=club[1]*effort*p*strike*
   (1-(loft-1)*.1)+(practice?0:2);
 
  return {
@@ -588,7 +587,18 @@ function draw(){
   ctx.restore();
  }
 
- reads.forEach(p=>slopeArrow(p.x,p.y));
+ if(zoom){
+ ctx.save();greenShape();ctx.clip();
+ for(let level=-1.2;level<=1.5;level+=.15){
+ for(let x=-21;x<21;x+=1)for(let y=distance()-25;y<distance()+25;y+=1){
+ const pts=[[x,y],[x+1,y],[x+1,y+1],[x,y+1]],h=pts.map(p=>elevation(...p)-level),cross=[];
+ for(let i=0;i<4;i++){let j=(i+1)%4;if((h[i]<0)!==(h[j]<0)){let t=h[i]/(h[i]-h[j]);cross.push(project(pts[i][0]+t*(pts[j][0]-pts[i][0]),pts[i][1]+t*(pts[j][1]-pts[i][1])))}}
+ for(let i=0;i+1<cross.length;i+=2)line(cross[i],cross[i+1],"#254b35aa",1.1);
+ }}
+ ctx.restore();
+ ctx.fillStyle="#14251eee";ctx.fillRect(W-255,14,240,66);ctx.fillStyle="#fff4ce";ctx.font="bold 14px Arial";ctx.fillText("GREEN READING · V3",W-242,34);ctx.font="12px Arial";ctx.fillText("Arrows = downhill · % = grade",W-242,52);ctx.fillText("Tight contours = steeper slope",W-242,69);
+}
+reads.forEach(p=>slopeArrow(p.x,p.y));
 
  for(let i=1;i<waterTrail.length;i++){
   line(
@@ -973,7 +983,7 @@ function simulate(p,error){
   const sl=gradient(x,y);
   const v=Math.hypot(vx,vy);
   const friction=s==="Green"?
-   1.25*(11/course.stimp):
+   1.1*(11/course.stimp):
    s==="Fringe"?3.2:6.5;
 
   if(v<.08)break;
