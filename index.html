@@ -4,7 +4,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PinSeeker Golf</title>
+<title>DeskCaddie — Your daily golf fix</title>
+<meta name="description" content="One hole. One shot. Every day. Play the free daily golf challenge.">
 <style>
 *{box-sizing:border-box}
 body{
@@ -90,7 +91,8 @@ input{accent-color:#dfc17d}
 <main>
 <header>
  <div>
-  <h1>PINSEEKER</h1>
+  <h1>DeskCaddie</h1>
+  <small>Your daily golf fix.</small>
   <small>V7 · MOBILE READY</small>
   <h2 id="courseName"></h2>
   <small id="date"></small>
@@ -726,7 +728,7 @@ let playerId=localStorage.getItem("pinseeker-player-id"),username=localStorage.g
 if(!playerId){playerId=crypto.randomUUID();localStorage.setItem("pinseeker-player-id",playerId)}
 function chooseName(){
  if(username)return true;
- const name=prompt("Choose your PinSeeker username (2–20 letters, numbers, spaces, underscores or hyphens):");
+ const name=prompt("Choose your DeskCaddie username (2–20 letters, numbers, spaces, underscores or hyphens):");
  if(name===null)return false;
  if(!/^[a-zA-Z0-9_ -]{2,20}$/.test(name.trim())){alert("Please enter a valid username.");return false}
  username=name.trim();localStorage.setItem("pinseeker-username",username);return true;
@@ -753,7 +755,7 @@ async function showBoard(submit=false){
 }
 $("refreshBoard").onclick=()=>showBoard();
 $("retryScore").onclick=()=>{if(chooseName())showBoard(true)};
-$("shareScore").onclick=async()=>{if(!boardData?.personal)return;const p=boardData.personal;const message="PinSeeker Golf | "+today+" UTC\n"+p.distance.toFixed(1)+" ft from the pin · Rank #"+p.rank+" of "+boardData.totalPlayers+"\nhttps://nmv0405-ops.github.io/pinseeker-golf/";try{await navigator.clipboard.writeText(message);$("shareScore").textContent="Copied!"}catch(e){prompt("Copy your result:",message)}};
+$("shareScore").onclick=async()=>{if(!boardData?.personal)return;const p=boardData.personal;const message="DeskCaddie | "+today+" UTC\n"+p.distance.toFixed(1)+" ft from the pin · Rank #"+p.rank+" of "+boardData.totalPlayers+"\nhttps://nmv0405-ops.github.io/pinseeker-golf/";try{await navigator.clipboard.writeText(message);$("shareScore").textContent="Copied!"}catch(e){prompt("Copy your result:",message)}};
 
 function update(){
  $("courseName").textContent=
