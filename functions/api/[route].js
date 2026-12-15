@@ -16,6 +16,8 @@ export async function onRequest({request,env,params}) {
  env.DB.prepare("SELECT COUNT(*) AS total FROM scores WHERE day=?").bind(day),
  env.DB.prepare("SELECT username,distance,rank FROM (SELECT player_id,username,distance,ROW_NUMBER() OVER (ORDER BY distance,created_at,player_id) AS rank FROM scores WHERE day=?) WHERE player_id=?").bind(day,id)
  ]);
- return json({day,totalPlayers:count.results[0].total,leaderboard:top.results,personal:personal.results[0]||null,accepted});
+ let streak=null;
+ if(/^[a-zA-Z0-9_-]{16,80}$/.test(id)){try{const history=await env.DB.prepare("SELECT day FROM scores WHERE player_id=? ORDER BY day DESC").bind(id).all();const days=new Set(history.results.map(x=>x.day));let cursor=Date.parse(day+"T00:00:00Z");if(!days.has(day))cursor-=86400000;streak=0;while(days.has(new Date(cursor).toISOString().slice(0,10))){streak++;cursor-=86400000}}catch(e){streak=null}}
+ return json({streak,day,totalPlayers:count.results[0].total,leaderboard:top.results,personal:personal.results[0]||null,accepted});
  }catch(e){return json({error:"Leaderboard service unavailable"},500)}
 }
