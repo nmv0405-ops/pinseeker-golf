@@ -9,8 +9,8 @@
 <meta name="theme-color" content="#142c20">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DeskCaddie — Your daily golf fix</title>
-<meta name="description" content="One hole. One shot. Every day. Play the free daily golf challenge.">
+<title>DeskCaddie — Free Daily Golf &amp; Closest-to-the-Pin Game</title>
+<meta name="description" content="Play a free daily closest-to-the-pin golf game in your browser. Read green slopes, choose your club, challenge coworkers and compete on the global leaderboard.">
 <style>
 *{box-sizing:border-box}
 body{
@@ -1268,5 +1268,5 @@ setInterval(checkReset,1000);document.addEventListener("visibilitychange",()=>{i
 </script>
 <aside style="max-width:1360px;margin:12px auto;padding:16px;color:#f5f1e6"><button id="desktopInstall" type="button">Add DeskCaddie to your desktop</button><p id="installHelp" hidden>In Chrome or Edge, open the browser menu and look for Install app or Add to desktop. In Safari on Mac, choose File → Add to Dock. You can also bookmark this page.</p></aside><script>
 let installPrompt=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e});document.getElementById("desktopInstall").addEventListener("click",async()=>{if(installPrompt){try{await installPrompt.prompt();await installPrompt.userChoice}finally{installPrompt=null}}else{document.getElementById("installHelp").hidden=false}});if(matchMedia("(display-mode: standalone)").matches)document.getElementById("desktopInstall").hidden=true;
-</script></body>
+</script><section style="max-width:1360px;margin:20px auto;padding:16px"><h2>Free daily closest-to-the-pin golf challenge</h2><p>Read the green, choose your club and plan your landing spot. Every day brings a new par-3 challenge with one official shot and a global leaderboard. Play in your browser with no subscription.</p><details><summary>How to play DeskCaddie</summary><p>Use practice shots to learn the controls. On the daily hole, zoom in on the green to inspect slopes, choose a landing target, select your club and time your swing. Your official result counts toward the daily leaderboard when the service is available. Unranked attempts let you keep practicing.</p></details></section></body>
 </html>
