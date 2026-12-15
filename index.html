@@ -81,7 +81,7 @@ input{accent-color:#dfc17d}
 <header>
  <div>
   <h1>PINSEEKER</h1>
-  <small>V4 · DAILY COMPETITION</small>
+  <small>V5 · LIVE DAILY COMPETITION</small>
   <h2 id="courseName"></h2>
   <small id="date"></small>
  </div>
@@ -170,7 +170,7 @@ input{accent-color:#dfc17d}
  <h2 id="result">Your shot awaits.</h2>
  <p id="analysis"></p>
  <div id="score"></div>
- <div id="dailyBoard" hidden style="margin:16px 0;padding:16px;border:1px solid #647c68;border-radius:10px"><h2>Daily leaderboard · Top 5</h2><p id="boardCount"></p><div id="boardRows"></div><small>Local result only. Global leaderboard and worldwide player count are unavailable until shared scoring is connected.</small></div>
+ <div id="dailyBoard" hidden style="margin:16px 0;padding:16px;border:1px solid #647c68;border-radius:10px"><h2>Daily leaderboard · Top 5</h2><p id="boardCount"></p><div id="boardRows"></div><p id="personalRank"></p><button id="shareScore" disabled>Share result</button> <button id="refreshBoard">Refresh scores</button> <button id="retryScore">Submit / retry score</button><p><small>One official score per browser identity. Replays are unranked.</small></p></div>
  <div class="toolbar">
   <button id="replay" disabled>Watch replay</button>
   <button id="learn" disabled>Reveal green slopes</button>
@@ -702,7 +702,40 @@ function rebuild(){
  draw();
 }
 
-function showBoard(){if(!record)return;$("dailyBoard").hidden=false;$("boardCount").textContent="Official attempts on this device: 1 · Worldwide count unavailable";$("boardRows").textContent="Your official result: "+record.distance.toFixed(1)+" ft · "+record.points+" pts";}
+const API="https://pinseeker-api.nmv0405.workers.dev";
+let playerId=localStorage.getItem("pinseeker-player-id"),username=localStorage.getItem("pinseeker-username")||"",boardData=null,boardBusy=false;
+if(!playerId){playerId=crypto.randomUUID();localStorage.setItem("pinseeker-player-id",playerId)}
+function chooseName(){
+ if(username)return true;
+ const name=prompt("Choose your PinSeeker username (2–20 letters, numbers, spaces, underscores or hyphens):");
+ if(name===null)return false;
+ if(!/^[a-zA-Z0-9_ -]{2,20}$/.test(name.trim())){alert("Please enter a valid username.");return false}
+ username=name.trim();localStorage.setItem("pinseeker-username",username);return true;
+}
+async function showBoard(submit=false){
+ if(!record||boardBusy)return;
+ $("dailyBoard").hidden=false;boardBusy=true;
+ $("boardCount").textContent="Loading live scores…";
+ $("retryScore").disabled=true;
+ try{
+ const res=await fetch(API+(submit?"/score":"/leaderboard?playerId="+encodeURIComponent(playerId)),submit?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({playerId,username,distance:record.distance,day:today})}:{cache:"no-store"});
+ const data=await res.json();if(!res.ok)throw Error(data.error||"Request failed");
+ if(data.day!==today)throw Error("New daily challenge available. Refresh the game.");
+ boardData=data;
+ $("boardCount").textContent=data.totalPlayers+" player"+(data.totalPlayers===1?"":"s")+" completed today's challenge";
+ const rows=$("boardRows");rows.replaceChildren();
+ data.leaderboard.forEach((p,i)=>{const row=document.createElement("div");row.style.cssText="display:flex;justify-content:space-between;padding:12px 4px;border-bottom:1px solid #647c68";const name=document.createElement("span"),score=document.createElement("strong");name.textContent=(i+1)+". "+p.username;score.textContent=p.distance.toFixed(1)+" ft";row.append(name,score);rows.append(row)});
+ if(!data.leaderboard.length)rows.textContent="No official scores yet.";
+ $("personalRank").textContent=data.personal?"Your rank: #"+data.personal.rank+" · "+data.personal.distance.toFixed(1)+" ft":"Your score has not been submitted.";
+ $("shareScore").disabled=!data.personal;
+ $("retryScore").hidden=!!data.personal;
+ }catch(e){$("boardCount").textContent="Leaderboard unavailable. Your local score is saved. "+e.message;$("retryScore").hidden=false}
+ finally{boardBusy=false;$("retryScore").disabled=false}
+}
+$("refreshBoard").onclick=()=>showBoard();
+$("retryScore").onclick=()=>{if(chooseName())showBoard(true)};
+$("shareScore").onclick=async()=>{if(!boardData?.personal)return;const p=boardData.personal;const message="PinSeeker Golf | "+today+" UTC\n"+p.distance.toFixed(1)+" ft from the pin · Rank #"+p.rank+" of "+boardData.totalPlayers+"\nhttps://nmv0405-ops.github.io/pinseeker-golf/";try{await navigator.clipboard.writeText(message);$("shareScore").textContent="Copied!"}catch(e){prompt("Copy your result:",message)}};
+
 function update(){
  $("courseName").textContent=
   practice?"Practice Range":course.name;
@@ -868,6 +901,8 @@ $("practice").onclick=()=>{
 
 $("official").onclick=()=>{
  if(!played&&!practice&&!busy){
+  if(!chooseName())return;
+  if(new Date().toISOString().slice(0,10)!==today){location.reload();return;}
   officialArmed=true;
   $("hint").textContent=
    "Your next shot is your official daily attempt.";
@@ -1114,7 +1149,7 @@ function animateShot(shot,replay){
 }
 
 function showResult(shot,replay){
- if(shot.kind==="Official"&&!replay)showBoard();
+ if(shot.kind==="Official"&&!replay)showBoard(true);
  $("result").textContent=shot.ace?
   "HOLE IN ONE!":
   shot.lie==="Hazard"?
