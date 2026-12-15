@@ -69,10 +69,20 @@ input{accent-color:#dfc17d}
  gap:12px;flex-wrap:wrap;margin-top:10px
 }
 #score{font-size:20px;color:#dfc17d}
-@media(max-width:600px){
+#swing{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+@media(max-width:700px){
  main{padding:10px}
  h1{font-size:24px}
- button{padding:9px;font-size:12px}
+ button,select{min-height:46px;font-size:16px;padding:10px}
+ .toolbar{gap:8px}
+ .toolbar button{flex:1 1 42%}
+ .controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ .controls label{display:flex;flex-direction:column;min-width:0;gap:5px}
+ .controls select{width:100%}
+ #swing{flex:1 1 100%;min-height:64px;font-size:19px}
+ #course{width:100%;height:auto;touch-action:manipulation}
+ .meter{height:32px}
+ #golfer{max-height:125px;object-fit:contain}
 }
 </style>
 </head>
@@ -81,7 +91,7 @@ input{accent-color:#dfc17d}
 <header>
  <div>
   <h1>PINSEEKER</h1>
-  <small>V6 · NEW COURSE EVERY DAY</small>
+  <small>V7 · MOBILE READY</small>
   <h2 id="courseName"></h2>
   <small id="date"></small>
  </div>
@@ -201,6 +211,8 @@ input{accent-color:#dfc17d}
 const $ = id => document.getElementById(id);
 const canvas = $("course");
 const ctx = canvas.getContext("2d");
+const mobile=matchMedia("(max-width:700px)").matches;
+if(mobile){canvas.width=560;canvas.height=760;}
 const W = canvas.width;
 const H = canvas.height;
 
@@ -290,7 +302,7 @@ function random(n){
 }
 
 function scale(){
- return zoom ? 10.5 : 2.35;
+ return mobile ? (zoom ? Math.min(W/48,H/56) : Math.min(W/100,(H-45)/(distance()+45))) : (zoom ? 10.5 : 2.35);
 }
 
 function project(x,y){
@@ -842,7 +854,7 @@ $("overview").onclick=()=>{
 };
 
 $("zoom").onclick=()=>{
- if(!busy){zoom=true;rebuild()}
+ if(!busy){zoom=true;rebuild();if(mobile)canvas.scrollIntoView({block:"center",behavior:"smooth"})}
 };
 
 $("slope").onclick=()=>{
@@ -971,19 +983,21 @@ function swingUp(){
  meterFrame=requestAnimationFrame(meterTick);
 }
 
-$("swing").addEventListener("pointerdown",e=>{
- e.preventDefault();
- $("swing").setPointerCapture(e.pointerId);
- swingDown();
-});
-
-$("swing").addEventListener("pointerup",swingUp);
-
-$("swing").addEventListener("pointercancel",()=>{
- cancelAnimationFrame(meterFrame);
- phase=0;
- $("swing").textContent="HOLD TO SWING";
-});
+const swingButton=$("swing");
+function cancelSwing(){cancelAnimationFrame(meterFrame);phase=0;swingButton.textContent=mobile?"TAP TO START SWING":"HOLD TO SWING";$("swingHint").textContent="Try your swing again."}
+if(mobile){
+ swingButton.addEventListener("click",()=>{
+ if(busy||swingButton.disabled)return;
+ if(phase===0){swingDown();swingButton.textContent="TAP TO SET POWER";$("swingHint").textContent="Tap at 100% power."}
+ else if(phase===1){power=clamp((performance.now()-start)/13,0,110);swingUp();swingButton.textContent="TAP TO SET ACCURACY";$("swingHint").textContent="Tap again at the white line."}
+ else if(phase===2){accuracy=(Math.sin((performance.now()-start)/230)+1)*55;swingDown()}
+ });
+}else{
+ swingButton.addEventListener("pointerdown",e=>{e.preventDefault();try{swingButton.setPointerCapture(e.pointerId)}catch(e){}swingDown()});
+ swingButton.addEventListener("pointerup",swingUp);
+ swingButton.addEventListener("pointercancel",cancelSwing);
+}
+swingButton.addEventListener("contextmenu",e=>e.preventDefault());
 
 document.addEventListener("keydown",e=>{
  if(e.code==="Space"&&!e.repeat&&
@@ -1188,7 +1202,7 @@ function showResult(shot,replay){
   "Power: "+shot.power+"%. "+
   "Accuracy: "+Math.round(shot.accuracy)+"%.";
 
- $("swing").textContent="HOLD TO SWING";
+ $("swing").textContent=mobile?"TAP TO START SWING":"HOLD TO SWING";
  $("swingHint").textContent=
   "Hold, release at 100%, then click for accuracy.";
 
@@ -1239,6 +1253,10 @@ if(record){
 
 update();
 rebuild();
+if(mobile){$("swing").textContent="TAP TO START SWING";$("swingHint").textContent="Tap to start, tap to set power, tap to set accuracy.";$("hint").textContent="Tap the green to aim. Use Green zoom for a closer view."}
+const nextReset=Date.parse(today+"T00:00:00Z")+86400000;
+function checkReset(){if(Date.now()>=nextReset&&!busy&&!phase)location.reload()}
+setInterval(checkReset,1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkReset()});
 </script>
 </body>
 </html>
